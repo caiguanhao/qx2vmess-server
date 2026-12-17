@@ -219,11 +219,27 @@ func main() {
 	flag.StringVar(&cfg.userAgent, "user-agent", DefaultUserAgent, "User-Agent sent to upstream")
 	flag.DurationVar(&cfg.cacheTTL, "cache-ttl", 10*time.Minute, "in-memory cache TTL (0 disables caching)")
 	flag.DurationVar(&cfg.timeout, "timeout", 15*time.Second, "upstream HTTP timeout")
+	installServiceFlag := flag.Bool("install-service", false, "install/update and start the systemd service using these flags (Linux, root)")
+	uninstallServiceFlag := flag.Bool("uninstall-service", false, "stop, disable and remove the systemd service (Linux, root)")
+	serviceName := flag.String("service-name", defaultServiceName, "systemd service name")
+	serviceBinary := flag.String("service-binary", "", "path to install the service binary (default: /usr/local/bin/<service-name>)")
 	flag.Parse()
 
 	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
-	if err := run(cfg, logger); err != nil {
-		logger.Error("server failed", "error", err)
+
+	var err error
+	switch {
+	case *installServiceFlag && *uninstallServiceFlag:
+		err = errors.New("cannot use -install-service and -uninstall-service together")
+	case *installServiceFlag:
+		err = installSystemdCommand(cfg, *serviceName, *serviceBinary, logger)
+	case *uninstallServiceFlag:
+		err = uninstallSystemdCommand(*serviceName, *serviceBinary, logger)
+	default:
+		err = run(cfg, logger)
+	}
+	if err != nil {
+		logger.Error("qx2vmess-server failed", "error", err)
 		os.Exit(1)
 	}
 }

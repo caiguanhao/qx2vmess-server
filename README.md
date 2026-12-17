@@ -55,31 +55,32 @@ Then point your client's subscription URL to `https://example.com/passwall-sub`.
 
 ## systemd
 
-Example `/etc/systemd/system/qx2vmess-server.service`:
-
-```ini
-[Unit]
-Description=qx2vmess subscription converter
-After=network-online.target
-Wants=network-online.target
-
-[Service]
-ExecStart=/usr/local/bin/qx2vmess-server -listen 127.0.0.1:18081 -upstream https://upstream.example.com/subscribe
-Restart=on-failure
-RestartSec=5
-NoNewPrivileges=true
-ProtectSystem=strict
-ProtectHome=true
-PrivateTmp=true
-
-[Install]
-WantedBy=multi-user.target
-```
+On a Linux machine with systemd, install the service as root:
 
 ```bash
-sudo systemctl daemon-reload
-sudo systemctl enable --now qx2vmess-server
+sudo ./qx2vmess-server -install-service \
+  -upstream https://upstream.example.com/subscribe \
+  -listen 127.0.0.1:18081
 ```
+
+This copies the binary to `/usr/local/bin/qx2vmess-server`, writes `/etc/systemd/system/qx2vmess-server.service` (mode 0600, since it contains your upstream URL), then runs `systemctl daemon-reload`, `systemctl enable`, and `systemctl restart`.
+
+Service options:
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-install-service` | `false` | Install/update the binary and unit file, enable and restart the service |
+| `-uninstall-service` | `false` | Stop and disable the service, remove the unit file and installed binary |
+| `-service-name` | `qx2vmess-server` | systemd service name |
+| `-service-binary` | `/usr/local/bin/<service-name>` | Absolute path where the service binary is installed |
+
+To update the service after changing flags or upgrading the binary, run `-install-service` again with the same options. To uninstall:
+
+```bash
+sudo qx2vmess-server -uninstall-service
+```
+
+If you used a custom `-service-name` or `-service-binary`, pass the same values to `-uninstall-service`.
 
 ## Security
 
